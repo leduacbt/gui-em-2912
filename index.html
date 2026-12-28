@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#120d2e">
+<title>Một món quà gửi em ♡</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{display:grid;place-items:center;min-height:100vh;min-height:100dvh;margin:0;background:radial-gradient(ellipse at 50% 77%,#431b53,#150e30 62%,#0b0821);color:#ffdfef;font:600 17px/1.6 system-ui,Arial,sans-serif;text-align:center}main{width:min(88vw,370px);margin:0 auto}svg{width:66px;display:block;margin:0 auto 22px;filter:drop-shadow(0 0 15px #fa548698);animation:beat 1.3s infinite}p{margin:0 0 20px}progress{display:block;width:min(64vw,224px);height:6px;border:0;border-radius:20px;margin:auto;overflow:hidden;background:#59395d;accent-color:#ff9ec0}progress::-webkit-progress-bar{background:#59395d}progress::-webkit-progress-value{background:#ff9ec0;border-radius:20px}button{padding:10px 25px;border-radius:14px;border:2px solid #ffd7e7;background:#ff9abc;color:#5b183a;font:inherit;cursor:pointer} [hidden]{display:none!important}@keyframes beat{0%,100%{transform:scale(.93)}50%{transform:scale(1.08)}}@media(prefers-reduced-motion:reduce){svg{animation:none}}
+</style>
+</head>
+<body>
+<main><svg aria-hidden="true" viewBox="0 0 13 12" shape-rendering="crispEdges"><path fill="#d33a7b" d="M0 2h2V0h3v1h1v1h1V1h1V0h3v2h2v5h-2v2H9v2H7v1H6v-1H4V9H2V7H0Z"/><path fill="#ff91b9" d="M1 2h1V1h3v1h1v1h1V2h1V1h3v1h1v4h-2v2H8v2H5V8H3V6H1Z"/><path fill="#fff2e4" d="M2 2h2v1H3v1H2Z"/></svg>
+<p id="message" role="status">Đang mở quà cho em…</p>
+<progress id="loading" max="100" value="1" aria-label="Đang mở quà"></progress>
+<button id="retry" hidden>Thử lại</button>
+<noscript>Hãy bật JavaScript để mở thiệp nhé.</noscript>
+</main>
+<script>
+(async function(){
+ const status=document.getElementById('message'),meter=document.getElementById('loading'),retry=document.getElementById('retry');
+ retry.onclick=()=>location.reload();
+ addEventListener('hashchange',()=>location.reload(),{once:true});
+ const part=location.hash.slice(1);
+ if(!/^[a-zA-Z0-9_-]{43}$/.test(part)){status.textContent='Em mở đường dẫn đầy đủ anh gửi hoặc quét lại mã QR nhé.';meter.hidden=true;return}
+ try{
+ const bytes=Uint8Array.from(atob(part.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
+ const response=await fetch('./album.bin',{credentials:'omit',referrerPolicy:'no-referrer'});
+ if(!response.ok)throw Error('download');
+ const length=Number(response.headers.get('Content-Length'))||13517579;
+ let encrypted;
+ if(response.body && response.body.getReader){
+ const reader=response.body.getReader(),parts=[];let received=0;
+ for(;;){const {done,value}=await reader.read();if(done)break;parts.push(value);received+=value.length;meter.value=Math.min(95,received*95/length)}
+ encrypted=new Uint8Array(await new Blob(parts).arrayBuffer())
+ }else encrypted=new Uint8Array(await response.arrayBuffer());
+ const source=await crypto.subtle.decrypt({name:'AES-GCM',iv:encrypted.slice(0,12)},key,encrypted.subarray(12));
+ meter.value=100;
+ const html=new TextDecoder().decode(source);
+ document.open();document.write(html);document.close()
+ }catch(err){
+ status.textContent=err.name==='OperationError'?'Em kiểm tra lại đường dẫn hoặc quét lại mã QR nhé.':'Chưa mở được quà. Em kiểm tra mạng rồi thử lại nhé.';
+ meter.hidden=true;retry.hidden=false;
+ }
+})();
+</script>
+</body>
+</html>
